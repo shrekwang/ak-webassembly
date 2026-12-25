@@ -49,9 +49,8 @@ class BrowserTest(unittest.TestCase):
         self.page = self.browser.new_page(ignore_https_errors=True)
         self.addCleanup(self.page.close)
         self.page.set_default_timeout(5000)
-        self.page.goto('https://127.0.0.1:8788/', wait_until='networkidle')
         # Run the real Web Audio clock and ended events without speaker output.
-        self.page.evaluate('''() => {
+        self.page.add_init_script('''{
           const connect = AudioNode.prototype.connect;
           AudioBufferSourceNode.prototype.connect = function(destination) {
             const mute = this.context.createGain();
@@ -60,15 +59,19 @@ class BrowserTest(unittest.TestCase):
             return connect.call(this, mute);
           };
         }''')
+        self.page.goto('https://127.0.0.1:8788/', wait_until='networkidle')
         self.status = self.page.locator('#status')
         self.reply = self.page.locator('#log p').last
 
     def tearDown(self):
         self.assertFalse(self.cloud.errors)
 
-    def connect(self, expected='Connected. Send a message.'):
+    def fill_credentials(self):
         for field, value in [('device', DEVICE), ('secret', SECRET), ('local', LOCAL)]:
             self.page.fill('#' + field, value)
+
+    def connect(self, expected='Connected. Send a message.'):
+        self.fill_credentials()
         self.page.click('#credentials button')
         expect(self.status).to_have_text(expected)
         for field in ['device', 'secret', 'local']:
@@ -88,6 +91,119 @@ class BrowserTest(unittest.TestCase):
         expect(self.status).to_have_text('Disconnected. Connect to begin.')
         self.session.read(8)  # SessionClose, not a killed worker
         self.session.finished.set()
+
+    def present(self, html, stay=0):
+        self.page.goto('https://127.0.0.1:8788/presenter.html', wait_until='networkidle')
+        self.page.set_input_files('#deck', dict(name='slides.html', mimeType='text/html', buffer=html.encode()))
+        expect(self.page.locator('#prompt')).to_have_count(0)
+        self.page.fill('#stay', str(stay))
+        self.fill_credentials()
+        self.page.click('#start')
+        self.state = self.page.locator('#state')
+        expect(self.state).to_have_text('Waiting for narration...')
+        rtc = self.cloud.sessions.get(timeout=2)
+        self.addCleanup(rtc.finished.set)
+        return rtc
+
+    def test_presenter_deck_extraction(self):
+        rtc = self.present('''<section class="slide" hidden>Title<span hidden>Private</span>
+            <aside class="notes">Outer <b class="notes">Inner</b></aside>
+            <aside class="notes">Last</aside></section>''')
+        frame = self.page.frame_locator('#screen iframe')
+        expect(frame.locator('.slide')).to_be_visible()
+        expect(frame.locator('span')).to_be_hidden()
+        expect(frame.locator('.notes')).to_have_count(0)
+        rtc.expect_turn('Outer Inner Last')
+        self.page.click('#stop')
+        expect(self.status).to_have_text('Presentation stopped.')
+
+    def test_presenter_image_slide(self):
+        rtc = self.present('<img class="slide" alt="Diagram" src="data:image/gif;base64,'
+                           'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==">')
+        rtc.expect_turn('Diagram')
+        expect(self.page.frame_locator('#screen iframe').locator('img')).to_be_visible()
+        self.page.click('#stop')
+        expect(self.status).to_have_text('Presentation stopped.')
+
+    def test_presenter_playback_and_minimum_stay(self):
+        # Control only the slide clock; Web Audio and the UI timer still run in real time.
+        self.page.add_init_script('window.now = 0; performance.now = () => window.now;')
+        rtc = self.present('<div class="slide" data-min-stay="0">One</div>'
+                           '<div class="slide">Two</div>', stay=10)
+        rtc.expect_turn('One')
+        pcm = b'\x00\x40' + bytes(3198)
+        rtc.sock.sendall(b''.join(rtc.audio(pcm) for _ in range(10)) + rtc.end())
+        expect(self.state).to_have_text('Speaking')
+        expect(self.page.locator('#elapsed')).to_have_text('0s / 0s min')
+        expect(self.page.locator('#position')).to_have_text('1 / 2')
+        expect(self.page.locator('#position')).to_have_text('2 / 2')
+        rtc.expect_turn('Two')
+        rtc.sock.sendall(rtc.audio(pcm) + rtc.end())
+        expect(self.state).to_have_text('Waiting for minimum stay...')
+        self.page.click('#pause')
+        expect(self.state).to_have_text('Paused')
+        self.page.evaluate('window.now = 20000')
+        self.page.click('#pause')
+        expect(self.state).to_have_text('Waiting for minimum stay...')
+        self.page.evaluate('window.now = 29000')
+        expect(self.page.locator('#elapsed')).to_have_text('9s / 10s min')
+        expect(self.page.locator('#player')).to_be_visible()
+        self.page.evaluate('window.now = 30000')
+        expect(self.status).to_have_text('Presentation finished.')
+        rtc.read(8)
+
+    def test_presenter_resume_opus_backlog(self):
+        self.page.add_init_script('''{
+          window.received = window.scheduled = 0;
+          window.Worker = class extends Worker {
+            constructor(...args) {
+              super(...args);
+              this.addEventListener('message', ({data}) => { if (data.audio) received++; });
+            }
+          };
+          // Decode real packets but play concurrently to stay within the RTC fixture deadline.
+          const start = AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start = function() {
+            scheduled++;
+            start.call(this);
+          };
+        }''')
+        rtc = self.present('<div class="slide">Long reply</div>')
+        rtc.expect_turn('Long reply')
+        self.page.click('#pause')
+        expect(self.state).to_have_text('Paused')
+        packet = bytes(self.page.evaluate('''async () => {
+          const {encodeVoice} = await import('/sdk/agentic-kit.js');
+          const encoded = await encodeVoice(new Float32Array(640).fill(.25));
+          return [...encoded.slice(0, 80)];
+        }'''))
+        rtc.sock.sendall(b''.join(rtc.audio(packet * 60, b'111 1 16 16000 0 16000 40 80')
+                                  for _ in range(10)) + rtc.end())
+        self.page.wait_for_function('received === 600')
+        self.assertEqual(self.page.evaluate('scheduled'), 0)
+        self.page.click('#pause')
+        expect(self.status).to_have_text('Presentation finished.')
+        self.assertEqual(self.page.evaluate('scheduled'), 600)
+
+    def test_presenter_pending_navigation_and_missing_audio(self):
+        rtc = self.present('<div class="slide">One</div><div class="slide">Two</div>')
+        rtc.expect_turn('One')
+        self.page.click('#next')
+        expect(self.state).to_have_text('Waiting for the current request to end...')
+        expect(self.page.locator('#next')).to_be_disabled()
+        expect(self.page.locator('#position')).to_have_text('1 / 2')
+        rtc.sock.sendall(rtc.audio(b'\x00\x40' + bytes(1278)) + rtc.end())
+        second = 'Two'
+        rtc.expect_turn(second)
+        rtc.sock.sendall(rtc.text(b'No TTS') + rtc.end())
+        expect(self.state).to_contain_text('No audio returned')
+        expect(self.page.locator('#replay')).to_have_text('Retry')
+        self.page.click('#replay')
+        rtc.expect_turn(second)
+        rtc.sock.sendall(rtc.end())
+        expect(self.page.locator('#next')).to_have_text('Skip')
+        self.page.click('#next')
+        expect(self.status).to_have_text('Presentation finished.')
 
     def test_dev_loopback(self):
         origin = 'http://127.0.0.1:8789'

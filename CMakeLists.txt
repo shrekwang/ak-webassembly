@@ -43,7 +43,9 @@ add_executable(browser
     ${mqtt}/core_mqtt.c ${mqtt}/core_mqtt_serializer.c ${mqtt}/core_mqtt_state.c)
 # Check the ATOP envelope before cJSON can truncate escaped NULs in a token.
 set_source_files_properties(${iot}/src/atop_base.c PROPERTIES COMPILE_DEFINITIONS cJSON_Parse=browser_parse_json)
-target_compile_definitions(browser PRIVATE CJSON_NESTING_LIMIT=32 AGENTIC_KIT_TAI_WORKER_POLL_CAP_MS=200)
+# The dedicated RTC pthread already blocks on idle reads. Do not sleep between TTS packets.
+target_compile_definitions(browser PRIVATE CJSON_NESTING_LIMIT=32
+    AGENTIC_KIT_TAI_WORKER_POLL_CAP_MS=200 AGENTIC_KIT_TAI_WORKER_YIELD_MS=0)
 target_include_directories(browser PRIVATE
     ${root}/common ${root}/pal ${rtc}/include ${iot}/include ${iot}/src ${deps}/cJSON
     ${http}/include ${http}/interface ${llhttp}/include ${mqtt}/include ${mqtt}/interface)
@@ -68,6 +70,7 @@ add_custom_target(demo ALL DEPENDS sdk
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/demo VERBATIM)
 
 enable_testing()
+add_test(NAME transport COMMAND node --test ${CMAKE_CURRENT_SOURCE_DIR}/test/transport.test.mjs)
 add_test(NAME wasm_chromium COMMAND ${Python3_EXECUTABLE} -B
     ${CMAKE_CURRENT_SOURCE_DIR}/test/browser_test.py ${CMAKE_BINARY_DIR}/demo)
 set_tests_properties(wasm_chromium PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)

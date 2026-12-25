@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从讲稿到声音｜Agentic Kit 与 WebAssembly</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-snap-type: y mandatory; }
+    body, h1, h2, p, pre { margin: 0; }
+    .notes { display: none; }
+    .slide {
+      --orange: #ff6b00; --ink: #26211e; --accent: #b34000; --paper: #fffdfa; --soft: #ffeadb;
+      --mono: Menlo, Consolas, monospace;
+      min-height: 100vh; min-height: 100dvh; padding: 6vh 7vw; scroll-snap-align: start;
+      display: grid; grid-template-rows: auto 1fr; gap: 3vh; color: var(--ink);
+      background: radial-gradient(circle at 95% 0, var(--soft), transparent 36%), var(--paper);
+      font: 3.45vmin/1.55 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+    }
+    .warm { --soft: #ffdbc1; --paper: #fff4e9; }
+    .cover { --accent: #3d1906; --ink: #231810; --paper: var(--orange); --soft: #ffb66a;
+      background: linear-gradient(115deg, var(--soft), var(--paper) 78%); }
+    .cover strong { color: var(--ink); }
+    .cover svg { color: var(--ink); }
+    p, small { text-wrap: pretty; }
+    header { display: flex; align-items: center; justify-content: space-between;
+      font: 600 2.45vmin/1.4 var(--mono); color: var(--accent); }
+    header::before { content: ''; width: 3.5vmin; height: 2.4vmin; margin-right: 1.5vmin;
+      background: repeating-linear-gradient(90deg, currentColor 0 .52vmin, transparent .52vmin 1vmin);
+      clip-path: polygon(0 32%, 25% 32%, 25% 0, 50% 0, 50% 17%, 80% 17%, 80% 35%, 100% 35%, 100% 65%, 80% 65%, 80% 83%, 50% 83%, 50% 100%, 25% 100%, 25% 68%, 0 68%); }
+    header span { margin-left: auto; }
+    article { align-self: center; display: grid; gap: 5vmin; width: min(100%, 148vmin); margin: auto; }
+    h1, h2 { font-weight: 800; font-size: 6.6vmin; line-height: 1.23; letter-spacing: -.035em; text-wrap: balance; }
+    h1 { font-size: 8.6vmin; }
+    strong, b { color: var(--accent); }
+    .split { grid-template-columns: 1.3fr 1fr; align-items: center; }
+    .split p { margin-top: 3.5vmin; }
+    svg { width: 100%; display: block; color: var(--accent); }
+    .path { display: flex; align-items: center; gap: 2vmin; text-align: center; }
+    .path div { flex: 1; background: var(--soft); padding: 3.8vmin 1vmin; font-weight: bold; }
+    .path .focus { background: var(--orange); color: #231810; }
+    small { display: block; font-size: 2.7vmin; margin-top: .6vmin; font-weight: 500; }
+    .rows { display: grid; gap: 2.8vmin; }
+    .rows p { display: grid; grid-template-columns: 31% 1fr; gap: 2vmin; align-items: baseline; }
+    .rows b { font-family: var(--mono); font-size: .95em; }
+    pre { padding: 3.6vmin; background: var(--ink); color: var(--paper); font: 3.15vmin/1.85 var(--mono); }
+    pre b { color: #ff914d; }
+    .timing { display: grid; grid-template-columns: auto 1fr; gap: 3vmin; align-items: center; }
+    .bar { background: var(--soft); }
+    .bar span { display: block; padding: 1vmin 2vmin; background: var(--orange); color: var(--ink); font-weight: bold; }
+    @media (max-aspect-ratio: 6/5) {
+      article { gap: 3vmin; }
+      .slide { font-size: 3.1vmin; }
+      h1 { font-size: 6.5vmin; }
+      h2 { font-size: 5.5vmin; }
+      pre { font-size: 2.75vmin; }
+    }
+    @media (max-aspect-ratio: 3/4) {
+      .slide { padding: 5vh 6vw; font-size: 4vmin; }
+      header, small { font-size: 3.2vmin; }
+      h1 { font-size: 8.6vmin; }
+      h2 { font-size: 6.6vmin; }
+      .split { grid-template-columns: 1fr; }
+      svg { width: 44vmin; margin: auto; }
+      .path { gap: 1vmin; font-size: 3.5vmin; }
+      .path div { padding: 3vmin .5vmin; }
+      .rows p { grid-template-columns: 1fr; gap: .5vmin; }
+      pre { font-size: 2.9vmin; padding: 2.5vmin; }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide cover" lang="zh-CN">
+    <header>Agentic Kit × WebAssembly <span>01 / 07</span></header>
+    <article class="split">
+      <div>
+        <h1>一页讲稿，<br>怎么变成<br><strong>耳机里的声音？</strong></h1>
+        <p>从这份演示出发，看浏览器如何与涂鸦云端智能体对话。</p>
+      </div>
+      <svg viewBox="0 0 320 300" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="160" cy="150" r="143" stroke-width="1" opacity=".5"/>
+        <path d="M138 240H55V60h120l34 34v24M175 62v34h32M82 110h59M82 137h35M82 164h20" stroke="#fffef5"/>
+        <path d="M130 181v8m16-26v44m16-61v78m16-63v48m16-70v92m16-119v146m16-100v54m16-71v88m16-64v40m16-28v16m16-12v8"/>
+      </svg>
+    </article>
+    <aside class="notes">假设讲稿里只有一句话：“大家好，欢迎来到今天的分享。”点击播放之后，谁把文字送出去？谁决定怎么讲？最后又是谁把声音放出来？我们就跟着这句话，看看涂鸦的 Agentic Kit 和 WebAssembly 各自做了什么。</aside>
+  </section>
+
+  <section class="slide" lang="zh-CN">
+    <header>端侧开发工具包 <span>02 / 07</span></header>
+    <article>
+      <h2>Agentic Kit 是什么？</h2>
+      <p>涂鸦为智能硬件提供的<strong>开发工具包（SDK）</strong>。它让设备能以自己的身份接入涂鸦 AI 平台，与云端智能体对话。</p>
+      <div class="path">
+        <div>设备应用<small>发起对话</small></div><b>↔</b>
+        <div class="focus">Agentic Kit<small>建立会话、收发消息</small></div><b>↔</b>
+        <div>云端智能体<small>理解问题、生成回复</small></div>
+      </div>
+      <p>以智能音箱为例：音箱把问题交给工具包，再播放云端返回的回答。</p>
+    </article>
+    <aside class="notes">想象你问智能音箱：“为什么天空是蓝色的？”音箱需要先让云端知道自己是哪台设备，再把问题发过去，接收回答。Agentic Kit 把这些通信步骤封装成开发者可以调用的接口。真正理解问题、组织答案的是云端智能体。</aside>
+  </section>
+
+  <section class="slide" lang="zh-CN">
+    <header>浏览器里的代码 <span>03 / 07</span></header>
+    <article class="split">
+      <div>
+        <h2>WebAssembly<br>是什么？</h2>
+        <p>WebAssembly 简称 <strong>Wasm</strong>，是一种可移植的二进制指令格式。浏览器能加载并执行这种格式的程序。</p>
+        <p>开发者可以把已有的 C 代码编译成 Wasm 模块，再用 JavaScript 调用它。</p>
+      </div>
+      <svg viewBox="0 0 320 290" role="img" aria-label="C 源码经编译生成点 wasm 文件，由浏览器运行">
+        <g fill="none" stroke="currentColor" stroke-width="3">
+          <path d="M36 14h65l25 26v72H36zM101 14v26h25M141 63h42l-10-10m10 10-10 10"/>
+          <rect x="195" y="14" width="100" height="98" fill="currentColor"/>
+          <path d="M245 121v34l-10-10m10 10 10-10"/>
+          <rect x="36" y="165" width="259" height="114" rx="8" fill="var(--soft)"/>
+          <path d="M36 192h259M50 179h5m6 0h5m6 0h5"/>
+        </g>
+        <g font-family="monospace" text-anchor="middle" font-weight="bold" fill="currentColor">
+          <text x="81" y="81" font-size="44">C</text><text x="245" y="72" fill="white" font-size="26">.wasm</text>
+          <text x="165" y="244" font-size="25">浏览器执行</text>
+        </g>
+      </svg>
+    </article>
+    <aside class="notes">普通网页主要用 JavaScript 来编程。假如团队已经用 C 写好了一套通信程序，能不能直接复用？可以先用编译器把它转换成浏览器认识的二进制指令。这种格式叫 WebAssembly，简称 Wasm。网页加载这个模块后，就能调用里面的功能。</aside>
+  </section>
+
+  <section class="slide warm" lang="zh-CN">
+    <header>构建阶段 <span>04 / 07</span></header>
+    <article>
+      <h2>把设备上的<strong>通信代码</strong>带进网页</h2>
+      <p>这个项目选用了 Agentic Kit 的两个 C 客户端：IoT 负责获取会话令牌，RTC 负责实时收发消息。</p>
+      <div class="path">
+        <div>IoT + RTC<small>C 源码与浏览器适配代码</small></div><b>→</b>
+        <div>Emscripten<small>编译工具链</small></div><b>→</b>
+        <div class="focus">browser.wasm<small>配合 browser.mjs 加载</small></div>
+      </div>
+      <p>这样，网页可以复用原有的通信协议，无需用 JavaScript 重写一遍。</p>
+    </article>
+    <aside class="notes">编译发生在构建项目的时候，而不是观众打开网页的时候。这个项目选取了获取会话令牌和实时通信所需的 C 代码，加入浏览器适配代码，用 Emscripten 编译。最后得到一个 Wasm 模块和配套的 JavaScript 加载代码。搬到浏览器里的是通信客户端，智能体仍在云端。</aside>
+  </section>
+
+  <section class="slide" lang="zh-CN">
+    <header>运行阶段 <span>05 / 07</span></header>
+    <article>
+      <h2>点击播放后，谁先开始工作？</h2>
+      <div class="rows">
+        <p><b>网页主线程</b><span>读取本地 HTML，提取每页讲稿，显示幻灯片。</span></p>
+        <p><b>SDK Worker</b><span>在后台运行 Wasm，用已激活设备的凭据申请会话令牌，再建立实时连接。</span></p>
+        <p><b>JavaScript 接口</b><span>连接就绪后，播放器把当前页讲稿发给云端智能体。</span></p>
+      </div>
+      <pre><code>kit.rtc.onAudio(handleAudio);
+await kit.rtc.<b>sendText</b>(message);</code></pre>
+    </article>
+    <aside class="notes">点击播放后，网页先拆分幻灯片，提取讲稿。后台工作线程里的 Wasm 模块用已激活设备的身份向云端申请令牌，就像领一张临时通行证。有了它，就能建立实时连接。播放器先注册接收音频的回调，再发送这一页的文字。整个 HTML 文件留在本地。</aside>
+  </section>
+
+  <section class="slide" lang="zh-CN">
+    <header>语音播放 <span>06 / 07</span></header>
+    <article>
+      <h2>声音分段到达，<strong>播完再翻页</strong></h2>
+      <p>云端智能体生成讲解，语音合成服务（TTS）把讲解转成音频。浏览器收到一段就能开始播放，不用等整段下载完。</p>
+      <div class="timing">
+        <b>最短停留</b><div class="bar"><span style="width: 55.56%">10 秒</span></div>
+        <b>本页播完</b><div class="bar"><span>18 秒</span></div>
+      </div>
+      <p>例如，页面要求至少停留 10 秒，讲解到第 18 秒才播完。播放器会等到<strong>第 18 秒</strong>再翻页。</p>
+    </article>
+    <aside class="notes">云端开启语音合成后，播放器可以一边接收音频，一边按顺序播放。收到最后一段数据时，扬声器可能还没播完。所以播放器会同时检查两件事：声音播完了吗？页面停留够久了吗？图里的例子要等到第十八秒。反过来，如果第六秒就讲完了，也要等到第十秒。</aside>
+  </section>
+
+  <section class="slide warm" lang="zh-CN">
+    <header>Agentic Kit × WebAssembly <span>07 / 07</span></header>
+    <article>
+      <h2>回到开头的那句<strong>“大家好”</strong></h2>
+      <div class="rows">
+        <p><b>Agentic Kit</b><span>以设备身份接入云端，送出讲稿，接回音频。</span></p>
+        <p><b>WebAssembly</b><span>让浏览器能执行这套用 C 编写的通信代码。</span></p>
+        <p><b>涂鸦云端</b><span>根据讲稿组织讲解，再把文字合成为声音。</span></p>
+        <p><b>网页播放器</b><span>把声音放进耳机，等讲解结束、停留时间足够后翻页。</span></p>
+      </div>
+    </article>
+    <aside class="notes">回到开头的那句“大家好”。网页取出讲稿，Agentic Kit 把它送给云端智能体，再把合成的语音带回来，最后由网页播放。WebAssembly 在这里解决的，是怎样让原本为设备编写的通信代码也能在浏览器里运行。这就是这份演示从文字变成声音的过程。</aside>
+  </section>
+</body>
+</html>

@@ -62,7 +62,7 @@ After building and starting the relay, open `/presenter.html` (for development,
 [http://127.0.0.1:8443/presenter.html](http://127.0.0.1:8443/presenter.html)).
 Choose a trusted, self-contained UTF-8 HTML file up to 10 MiB, such as
 [`demo/sample-slides.html`](demo/sample-slides.html). Set the minimum stay
-(default 10 seconds), edit the narration prompt, enter the activated device's
+(default 10 seconds), enter the activated device's
 credentials and region, and select **Start presentation**. Enable TTS for text
 requests on the product's agent and allow audio playback in the browser.
 
@@ -77,10 +77,11 @@ requests on the product's agent and allow audio playback in the browser.
 Each non-nested `.slide` is displayed by itself in document order in a
 sandboxed frame. Design slides to fit the viewport using embedded styles,
 inline SVG or data URL images. Scripts, external resources and framework-driven
-navigation are not supported. The HTML file stays local. The prompt, slide
-number and nonempty `.notes` text go to the agent. Notes are not displayed.
-Without notes the player sends the slide's text and image alt descriptions;
-CSS-hidden text can be included. Do not put secrets in the deck or prompt.
+navigation are not supported. The HTML file stays local. The player sends only
+nonempty `.notes` text to the agent, which controls narration
+through its server-side system prompt. Notes are not displayed. Without notes
+the player sends the slide's text and image alt descriptions; CSS-hidden text
+can be included. Do not put secrets in the deck.
 Long text is split into consecutive requests of at most 4096 UTF-8 bytes each.
 
 Automatic advance waits for actual audio playback to finish and the slide's

@@ -81,6 +81,11 @@ export class Playback {
   next = 0;
   duration = 0;
   timestamp = 0;
+  // Leave room for in-flight decoded frames before reaching the hard limits.
+  get backpressured() {
+    return this.decoder?.decodeQueueSize >= 64 || this.next - this.context.currentTime >= 30 ||
+      this.sources.size >= 2500;
+  }
   get elapsed() {
     if (!this.context) return 0;
     const queued = Math.max(0, this.next - this.context.currentTime);

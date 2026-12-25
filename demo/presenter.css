@@ -4,8 +4,6 @@ fieldset { display: grid; grid-template-columns: 3fr 2fr; gap: 4vw; }
 a { color: #12584b; }
 #drop { padding: 1.5rem; border: 2px dashed #8d9e96; background: #edf4eb; }
 #drop input { padding: .6rem 0 0; border: none; background: transparent; }
-textarea { width: 100%; padding: .7rem; margin-top: .25rem; color: inherit; font: inherit;
-  font-weight: normal; background: #fffefa; border: 1px solid #8d9e96; border-radius: .3rem; resize: vertical; }
 #connection { background: #fffefa; border-top: .3rem solid #c36919; padding: 1.5rem; }
 #status { margin-top: 1.5rem; }
 #player { position: fixed; inset: 0; margin: 0; max-width: none; display: flex; flex-direction: column;

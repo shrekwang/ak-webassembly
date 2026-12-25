@@ -42,7 +42,18 @@ export class Queues {
     return n;
   }
   receive(view) {
-    if (view.length > CAPACITY - this.available(RX)) return false;
+    if (view.length > CAPACITY) return false;
+    // TTS can arrive faster than the RTC pthread reads. Wait in the tunnel
+    // worker to preserve WebSocket order without an unbounded overflow queue.
+    const deadline = performance.now() + 1000;
+    for (;;) {
+      const version = Atomics.load(this.control, CHANGED);
+      if (this.state !== OPEN) return false;
+      if (view.length <= CAPACITY - this.available(RX)) break;
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) return false;
+      Atomics.wait(this.control, CHANGED, version, remaining);
+    }
     while (view.length) view = view.subarray(this.transfer(RX, true, view));
     return true;
   }

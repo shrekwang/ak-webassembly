@@ -48,8 +48,6 @@ document.querySelector('form').onsubmit = async event => {
   const credentials = {device_id: $('device').value, sec_key: $('secret').value,
     local_key: $('local').value, region: $('region').value};
   const file = $('deck').files[0];
-  const prompt = $('prompt').value.trim();
-  if (!prompt) return status('Enter a narration prompt.', true);
   if ($('deck').files.length !== 1 || !/\.html?$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
     return status('Choose one HTML file up to 10 MiB.', true);
   }
@@ -64,7 +62,7 @@ document.querySelector('form').onsubmit = async event => {
     run.context = new AudioContext({sampleRate: 16000});
     const [html] = await Promise.all([file.text(), run.context.resume()]);
     if (current !== run) return;
-    run.deck = parseDeck(html, $('stay').valueAsNumber, prompt);
+    run.deck = parseDeck(html, $('stay').valueAsNumber);
     status('Connecting to Agentic Kit...');
     run.start = AgenticKit.create({signal: run.controller.signal, onDisconnect: error => {
       if (current === run) stop(error.message, true);
@@ -97,7 +95,7 @@ function state(message, error = false) {
 
 function show(run, index) {
   if (index === run.deck.length) return stop('Presentation finished.');
-  const slide = run.slide = {index, ...run.deck[index], buffer: []};
+  const slide = run.slide = {index, ...run.deck[index]};
   const frame = document.createElement('iframe');
   frame.title = `Slide ${index + 1}`;
   frame.setAttribute('sandbox', '');
@@ -134,20 +132,29 @@ async function narrate(run, slide) {
   for (const message of slide.messages) {
     const playback = slide.playback = new Playback(run.context);
     state('Waiting for narration...');
+    const buffer = [];
+    let draining;
+    async function drain() {
+      while (buffer.length && !playback.stopped) {
+        if (slide.paused) await slide.paused;
+        else if (playback.backpressured) await new Promise(resolve => setTimeout(resolve, 20));
+        else {
+          playback.push(...buffer.shift());
+          if ($('state').textContent !== 'Speaking') state('Speaking');
+        }
+      }
+    }
     rtc.onAudio((packet, duration, format) => {
       if (current !== run || run.slide !== slide || playback.stopped) return;
-      // Playback.push needs a running context even while a reply is streaming.
-      if (slide.paused) {
-        if (slide.buffer.length >= 3000) playback.stop('Paused audio buffer full.');
-        else slide.buffer.push([packet, duration, format]);
-      } else {
-        playback.push(packet, duration, format);
-        if ($('state').textContent !== 'Speaking') state('Speaking');
-      }
+      if (buffer.length >= 3000) return playback.stop('Audio buffer full.');
+      // Keep incoming audio behind any paused or decoder-blocked packets.
+      buffer.push([packet, duration, format]);
+      if (buffer.length === 1) draining = drain();
     });
     slide.pending = rtc.sendText(message);
     await slide.pending;
     slide.pending = null;
+    await draining;
     if (slide.paused) await slide.paused;
     if (current !== run || run.slide !== slide || slide.changing) return;
     await playback.finish();
@@ -190,8 +197,6 @@ $('pause').onclick = async () => {
       await run.context.resume();
       if (current !== run) return;
       slide.started += performance.now() - slide.pausedAt;
-      for (const args of slide.buffer) slide.playback.push(...args);
-      slide.buffer.length = 0;
       slide.paused = null;
       slide.resume();
       state(slide.done ? 'Waiting for minimum stay...' : slide.playback.sources.size ? 'Speaking' : 'Waiting for narration...');

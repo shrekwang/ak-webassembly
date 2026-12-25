@@ -1,5 +1,5 @@
 // Parse in an inert template: even during extraction the deck must not load resources.
-export function parseDeck(html, defaultStay, prompt) {
+export function parseDeck(html, defaultStay) {
   const template = document.createElement('template');
   template.innerHTML = html;
   const root = template.content;
@@ -23,19 +23,22 @@ export function parseDeck(html, defaultStay, prompt) {
     if (override?.trim() === '' || !Number.isFinite(seconds) || seconds < 0 || seconds > 3600) {
       throw new Error(`Slide ${number}: minimum stay must be 0 to 3600 seconds.`);
     }
-    const notes = Array.from(slide.querySelectorAll('.notes'), node => {
+    slide.removeAttribute('hidden');
+    const notes = [];
+    for (const node of slide.querySelectorAll('.notes')) {
+      if (!slide.contains(node)) continue; // Already included in an outer note.
       node.remove();
-      return extract(node);
-    }).join(' ').trim();
+      notes.push(extract(node));
+    }
     const srcdoc = head + slide.outerHTML;
-    const text = notes || extract(slide);
+    const text = notes.join(' ').trim() || extract(slide);
     if (!text) throw new Error(`Slide ${number} needs text, image descriptions or speaker notes.`);
-    const prefix = `${prompt}\n\nSlide ${number} of ${slides.length}:\n`;
-    return {srcdoc, seconds, messages: splitText(prefix, text)};
+    return {srcdoc, seconds, messages: splitText(text)};
   });
 }
 
 function extract(node) {
+  if (node.matches('img')) return node.alt.replace(/\s+/g, ' ').trim();
   for (const hidden of node.querySelectorAll('[hidden], [aria-hidden="true"]')) hidden.remove();
   for (const image of node.querySelectorAll('img')) image.replaceWith(` ${image.alt} `);
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -45,17 +48,15 @@ function extract(node) {
 }
 
 // encodeInto reports whole UTF-16 characters that fit, never half a surrogate pair.
-function splitText(prefix, text) {
+function splitText(text) {
   const encoder = new TextEncoder();
-  const budget = 4096 - encoder.encode(prefix).length;
-  if (budget < 256) throw new Error('Shorten the narration prompt to leave room for slide content.');
-  const buffer = new Uint8Array(budget);
+  const buffer = new Uint8Array(4096);
   const messages = [];
   while (text) {
-    const {read} = encoder.encodeInto(text.slice(0, budget), buffer);
+    const {read} = encoder.encodeInto(text.slice(0, buffer.length), buffer);
     const space = text.lastIndexOf(' ', read);
     const end = read < text.length && space > read / 2 ? space : read;
-    messages.push(prefix + text.slice(0, end));
+    messages.push(text.slice(0, end));
     text = text.slice(end).trimStart();
   }
   return messages;
