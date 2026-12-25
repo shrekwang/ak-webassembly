@@ -3,6 +3,8 @@
 A browser SDK built from [Tuya Agentic Kit](https://github.com/tuya/agentic-kit)
 and a separate text and voice chat demo. No sibling checkout is needed.
 
+**[Live demo on Cloudflare Pages](https://ak-webassembly.pages.dev/)**
+
 - `sdk/`: JavaScript API, workers, audio helpers and browser-specific C bindings.
 - `demo/`: HTML, CSS and UI logic. Imports only the public SDK entry point.
 - `relay/` and `cloudflare/`: local and hosted HTTPS/WSS servers for the demo.
