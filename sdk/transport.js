@@ -91,14 +91,22 @@ const sockets = new Map();
 let sequence = 0;
 self.transport = {
   approve(host, port, sni) {
-    this.rtc = this.routes.find(r => r.host === host && r.port === port && r.sni === sni);
+    const match = name => this.routes.find(r => r.host === name && r.port === port && r.sni === sni);
+    this.rtc = match(host);
+    // For a rotated IP, dial only an explicitly approved DNS route, never the new IP.
+    if (!this.rtc && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) &&
+        host.split('.').every(octet => Number(octet) <= 255)) this.rtc = match(sni);
+    this.rtcHost = host;
+    if (!this.rtc && /^rtc-[a-z0-9-]{1,59}\.(?:tuya(?:cn|us|eu|in)|iotbing)\.com$/.test(sni)) {
+      this.deniedRtc ??= `${sni}:${port}`;
+    }
     return !!this.rtc;
   },
   connect(host, port, ms) {
     // The SDK's HTTP adapter treats port 80 as a plaintext request.
     if ((!this.rtc && port !== 443) || Atomics.load(this.cancelled, 0)) return 0;
     const route = this.rtc ?? {host, port};
-    if (route.host !== host || route.port !== port) return 0;
+    if (this.rtc && (this.rtcHost !== host || route.port !== port)) return 0;
     const queues = new Queues();
     const id = ++sequence;
     sockets.set(id, queues);

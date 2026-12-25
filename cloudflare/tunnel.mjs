@@ -3,7 +3,10 @@ import {approved} from '../relay/policy.mjs';
 export const routes = [
   {host: '139.224.232.197', port: 443, sni: 'rtc-ai1-3.tuyacn.com'},
   {host: '101.132.65.94', port: 443, sni: 'rtc-ai1-5.tuyacn.com'},
-  {host: 'rtc-ai1-5.tuyacn.com', port: 443, sni: 'rtc-ai1-5.tuyacn.com'},
+  ...[1, 2].flatMap(pool => [1, 2, 3, 4, 5].map(node => {
+    const host = `rtc-ai${pool}-${node}.tuyacn.com`;
+    return {host, port: 443, sni: host};
+  })),
 ];
 
 const frame = 16384, limit = 131072;

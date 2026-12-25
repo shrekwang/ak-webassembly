@@ -23,7 +23,7 @@ class BrowserTest(unittest.TestCase):
         cls.addClassCleanup(cls.cloud.server_close)
         Thread(target=cls.cloud.serve_forever, daemon=True).start()
         cls.addClassCleanup(cls.cloud.shutdown)
-        (folder / 'routes.json').write_text(json.dumps([ROUTE]))
+        (folder / 'routes.json').write_text(json.dumps([ROUTE, dict(ROUTE, host=ROUTE['sni'])]))
         relay = subprocess.Popen([
             'node', '--import', WASM / 'test/loopback.mjs', WASM / 'relay/server.mjs', web,
             folder / 'valid.pem', folder / 'key.pem', folder / 'ca.pem', folder / 'routes.json',
@@ -153,6 +153,20 @@ class BrowserTest(unittest.TestCase):
           ws.onclose = e => resolve(e.code);
         })''', dict(ROUTE, port=9444))
         self.assertEqual(code, 1006)
+
+    def test_rotated_rtc_ip_uses_approved_dns(self):
+        self.cloud.response = 'rotated'
+        rtc = self.connect()
+        self.assertEqual(self.cloud.names, [DNS, ATOP, 'rtc.test'])
+        self.send('hello')
+        rtc.sock.sendall(rtc.text(b'OK') + rtc.end())
+        expect(self.reply).to_have_text('AgentOK')
+        self.disconnect()
+
+    def test_unlisted_rtc_name(self):
+        self.cloud.response = 'unlisted'
+        self.connect('Credentials accepted. The RTC server is not on the relay allowlist. rtc-ai1-99.tuyacn.com:9443')
+        self.assertEqual(self.cloud.names, [DNS, ATOP])
 
     def test_signed_token_and_streamed_turns(self):
         rtc = self.connect()

@@ -146,8 +146,11 @@ destinations. Confirm both with your service operator before using device creden
   There are no wildcards or CIDR expansions: each literal IP grants just one
   `/32`. The client uses the first approved pair of `hosts` and `domains`
   entries at the same index in `connect_conf`, matching `ecc_tls_port` (or
-  `tcpport` if absent) in the same tuple. The TCP
-  host need not be the TLS name. Both the worker and relay enforce the policy.
+  `tcpport` if absent) in the same tuple. The TCP host need not be the TLS name.
+  If the Session supplies a new IPv4 address, the client can instead use an
+  explicitly listed DNS route with `host` equal to `sni` and the same port.
+  The relay resolves that name, never the unlisted IP. IP-only policies still
+  require exact matches. Both the worker and relay enforce the policy.
 
 The relay serves the CA bundle and route list to the worker, so neither file
 may contain secrets. It separately permits `h1.iot-dns.com` and the SDK's

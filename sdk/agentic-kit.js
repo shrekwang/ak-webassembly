@@ -35,7 +35,7 @@ export const AgenticKit = {
     let resolveClose, transcriptListener;
     const closed = new Promise(resolve => { resolveClose = resolve; });
 
-    function finish(code) {
+    function finish(code, deniedRtc) {
       if (phase === 'closed') return;
       const unexpected = phase !== 'closing' && !pending;
       phase = 'closed';
@@ -43,7 +43,8 @@ export const AgenticKit = {
       clearTimeout(timer);
       signal?.removeEventListener('abort', close);
       worker.terminate();
-      const error = new Error(timedOut ? errors[11] : errors[code] ?? errors[10]);
+      const message = timedOut ? errors[11] : errors[code] ?? errors[10];
+      const error = new Error(!timedOut && deniedRtc ? `${message} ${deniedRtc}` : message);
       pending?.reject(error);
       pending = handle = listener = transcriptListener = audioListener = null;
       resolveClose();
@@ -66,7 +67,7 @@ export const AgenticKit = {
     signal?.addEventListener('abort', close, {once: true});
     worker.onerror = event => { event.preventDefault(); finish(10); };
     worker.onmessage = ({data}) => {
-      if (data.closed) return finish(data.error);
+      if (data.closed) return finish(data.error, data.deniedRtc);
       if (phase === 'closing' || phase === 'closed' || !pending) return;
       if (data.text && pending.op === 'send') listener?.(data.text);
       if (data.transcript && pending.op === 'send') transcriptListener?.(data.transcript);

@@ -13,7 +13,7 @@ function close(error = 0) {
   } finally {
     sdk?.PThread.terminateAllThreads();
     tunnel?.terminate();
-    self.postMessage({closed: true, error});
+    self.postMessage({closed: true, error, deniedRtc: error === 12 ? self.transport.deniedRtc : undefined});
     self.close();
   }
 }

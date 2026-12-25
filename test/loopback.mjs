@@ -8,7 +8,7 @@ import {syncBuiltinESMExports} from 'node:module';
 process.stdin.on('end', () => process.exit(0));
 process.stdin.resume();
 
-const hosts = new Set(['h1.iot-dns.com', 'a1.tuyacn.com', 'edge.test']);
+const hosts = new Set(['h1.iot-dns.com', 'a1.tuyacn.com', 'edge.test', 'rtc.test']);
 dns.lookup = async host => {
   if (!hosts.has(host)) throw new Error('Unexpected test destination');
   return {address: '1.1.1.1', family: 4};

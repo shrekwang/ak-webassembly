@@ -69,6 +69,21 @@ function tunnel() {
   return ws;
 }
 
+test('AY RTC pools accept exact DNS routes, not arbitrary IPs or ports', async () => {
+  for (const node of ['2-5', '2-4', '2-3', '2-2', '2-1', '1-5', '1-4', '1-3', '1-2', '1-1']) {
+    const host = `rtc-ai${node}.tuyacn.com`;
+    const route = {host, port: 443, sni: host};
+    assert.ok(routes.some(r => r.host === host && r.sni === host && r.port === 443), host);
+    for (const denied of [{...route, host: '203.0.113.42'}, {...route, port: 8443}]) {
+      const ws = tunnel();
+      ws.receive(JSON.stringify(denied));
+      await setImmediate();
+      assert.equal(ws.address, undefined);
+      assert.equal(ws.code, 1011);
+    }
+  }
+});
+
 test('approved routes carry binary data after acknowledgement; teardown is mutual', async () => {
   for (const route of [...routes, {host: 'a.tuyacn.com', port: 443}, {host: 'h1.iot-dns.com', port: 443}]) {
     const ws = tunnel();

@@ -130,6 +130,10 @@ class Peer(BaseRequestHandler):
         if self.server.response != 'malformed':
             host = 'other.test' if self.server.response == 'route' else ROUTE['host']
             hosts, domains = [host], [ROUTE['sni']]
+            if self.server.response == 'rotated':
+                hosts = ['203.0.113.42']
+            if self.server.response == 'unlisted':
+                hosts, domains = ['203.0.113.42'], ['rtc-ai1-99.tuyacn.com']
             if self.server.response == 'alternate':
                 hosts.insert(0, 'other.test')
                 domains.insert(0, 'other.test')
