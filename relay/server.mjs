@@ -65,7 +65,7 @@ const server = dev ? httpServer() : httpsServer({cert: readFileSync(certPath), k
 server.on('request', (req, res) => {
   const asset = assets.get(req.url);
   if (!allowed(req) || !asset) return res.writeHead(404).end();
-  res.writeHead(200, {'Content-Type': asset[0], ...headers(authority, dev)});
+  res.writeHead(200, {'Content-Type': asset[0], ...headers(authority, dev, req.url)});
   res.end(asset[1]);
 });
 

@@ -63,7 +63,8 @@ add_custom_target(sdk DEPENDS browser
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/sdk VERBATIM)
 add_custom_target(demo ALL DEPENDS sdk
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_BINARY_DIR}/sdk ${CMAKE_BINARY_DIR}/demo/sdk
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different index.html chat.css chat.js ${CMAKE_BINARY_DIR}/demo
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different index.html chat.css chat.js
+        presenter.html presenter.css presenter.js deck.js sample-slides.html ${CMAKE_BINARY_DIR}/demo
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/demo VERBATIM)
 
 enable_testing()

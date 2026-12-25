@@ -15,7 +15,7 @@ export default {
       if (!bridge(server, connect)) return deny(429);
       return new Response(null, {status: 101, webSocket: client});
     }
-    const policy = headers(url.host);
+    const policy = headers(url.host, false, url.pathname);
     if (url.pathname === '/routes.json') return Response.json(routes, {headers: policy});
     const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     if (name !== 'roots.pem' && !files.includes(name)) return deny(404);

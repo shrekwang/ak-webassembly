@@ -10,13 +10,17 @@ export function approved({host, port, sni}, routes) {
 
 const sdk = ['agentic-kit.js', 'validation.js', 'voice.js', 'capture.worklet.js',
   'sdk.worker.js', 'tcp-tunnel.worker.js', 'transport.js', 'browser.mjs', 'browser.wasm'];
-export const files = ['index.html', 'chat.css', 'chat.js', ...sdk.map(name => `sdk/${name}`)];
+export const files = ['index.html', 'chat.css', 'chat.js', 'presenter.html', 'presenter.css',
+  'presenter.js', 'deck.js', 'sample-slides.html', ...sdk.map(name => `sdk/${name}`)];
 
-export function headers(authority, dev = false) {
+export function headers(authority, dev = false, path = '/') {
+  // Sandboxed srcdoc inherits the parent policy. Only the player needs embedded slide assets.
+  const styles = path === '/presenter.html' ? "style-src 'self' 'unsafe-inline'; img-src data:; frame-src 'self'" :
+    path === '/sample-slides.html' ? "style-src 'unsafe-inline'" : "style-src 'self'";
   return {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
     'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp',
     'Cross-Origin-Resource-Policy': 'same-origin', 'Referrer-Policy': 'no-referrer',
-    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self' ${dev ? 'ws' : 'wss'}://${authority}; frame-ancestors 'none'; form-action 'none'; base-uri 'none'`,
+    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; ${styles}; worker-src 'self'; connect-src 'self' ${dev ? 'ws' : 'wss'}://${authority}; frame-ancestors 'none'; form-action 'none'; base-uri 'none'`,
   };
 }

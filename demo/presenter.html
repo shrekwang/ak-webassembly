@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Presentation Player | Agentic Kit</title>
+  <link rel="stylesheet" href="./chat.css">
+  <link rel="stylesheet" href="./presenter.css">
+  <script type="module" src="./presenter.js"></script>
+</head>
+<body>
+  <div id="setup">
+    <header><strong>Agentic Kit</strong> / Browser SDK</header>
+    <h1>AI Presentation Player</h1>
+    <form autocomplete="off">
+      <fieldset disabled>
+        <section>
+          <p class="label">01 / Presentation</p>
+          <label id="drop">Drop a self-contained HTML deck here or browse
+            <input type="file" id="deck" accept=".html,.htm,text/html" required>
+          </label>
+          <p>Use one <code>.slide</code> per page. <a href="./sample-slides.html" download>Download a sample deck</a></p>
+          <label>Minimum stay (seconds)
+            <input id="stay" type="number" min="0" max="3600" step="any" value="10" required>
+          </label>
+          <label>Narration prompt
+            <textarea id="prompt" rows="4" required>Explain this slide naturally to an audience. Be concise and engaging. Do not simply read the bullets, introduce yourself or ask follow-up questions.</textarea>
+          </label>
+          <small>Starting sends the prompt and speaker notes or slide text (including image descriptions) to your device's agent. Only use trusted decks.</small>
+        </section>
+        <section id="connection">
+          <p class="label">02 / Activated device</p>
+          <label>Device ID<input id="device" required spellcheck="false" autocapitalize="none"></label>
+          <label>Secret key<input id="secret" type="password" required autocomplete="new-password"></label>
+          <label>Local key<input id="local" type="password" required autocomplete="new-password"></label>
+          <label>Production region<select id="region"></select></label>
+          <button id="start">Start presentation</button>
+        </section>
+      </fieldset>
+    </form>
+    <p id="status" role="status">Loading browser support...</p>
+    <button id="cancel" hidden>Cancel</button>
+  </div>
+  <main id="player" hidden>
+    <div id="screen"></div>
+    <div id="bar">
+      <div id="info">
+        <b id="state" role="status"></b>
+        <span id="elapsed"></span>
+        <span id="position"></span>
+      </div>
+      <progress aria-label="Slide progress"></progress>
+      <div id="controls">
+        <button id="previous">Previous</button>
+        <button id="pause">Pause</button>
+        <button id="next">Next</button>
+        <button id="replay">Replay</button>
+        <button id="fullscreen">Fullscreen</button>
+        <button id="stop">Stop</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,7 +1,8 @@
 # ak-webassembly
 
 A browser SDK built from [Tuya Agentic Kit](https://github.com/tuya/agentic-kit)
-and a separate text and voice chat demo. No sibling checkout is needed.
+with separate text/voice chat and [AI Presentation Player](#ai-presentation-player)
+demos. No sibling checkout is needed.
 
 **[Live demo on Cloudflare Pages](https://ak-webassembly.pages.dev/)**
 
@@ -54,6 +55,40 @@ The demo connects to the real cloud, not a mock. Wasm still verifies cloud TLS
 using the same four CA roots and AY RTC allowlist as the Cloudflare demo.
 Review `relay/roots.mjs` and `cloudflare/tunnel.mjs` before entering device keys.
 For custom routes or local HTTPS, see [Run locally](#run-locally).
+
+## AI Presentation Player
+
+After building and starting the relay, open `/presenter.html` (for development,
+[http://127.0.0.1:8443/presenter.html](http://127.0.0.1:8443/presenter.html)).
+Choose a trusted, self-contained UTF-8 HTML file up to 10 MiB, such as
+[`demo/sample-slides.html`](demo/sample-slides.html). Set the minimum stay
+(default 10 seconds), edit the narration prompt, enter the activated device's
+credentials and region, and select **Start presentation**. Enable TTS for text
+requests on the product's agent and allow audio playback in the browser.
+
+```html
+<section class="slide" data-min-stay="15">
+  <h1>System architecture</h1>
+  <p>Device, cloud and speaker</p>
+  <aside class="notes">Explain the round trip from device to cloud and back.</aside>
+</section>
+```
+
+Each non-nested `.slide` is displayed by itself in document order in a
+sandboxed frame. Design slides to fit the viewport using embedded styles,
+inline SVG or data URL images. Scripts, external resources and framework-driven
+navigation are not supported. The HTML file stays local. The prompt, slide
+number and nonempty `.notes` text go to the agent. Notes are not displayed.
+Without notes the player sends the slide's text and image alt descriptions;
+CSS-hidden text can be included. Do not put secrets in the deck or prompt.
+Long text is split into consecutive requests of at most 4096 UTF-8 bytes each.
+
+Automatic advance waits for actual audio playback to finish and the slide's
+minimum stay to elapse. `data-min-stay` overrides the default (0-3600 seconds).
+**Pause** suspends playback and the timer, not an in-flight request. Manual
+navigation stops playback and waits for any pending turn before sending another.
+Missing or unplayable audio offers **Retry** or **Skip**. A connection failure
+ends the session; start again with credentials. **Stop** closes the session.
 
 ## Use in another app
 
