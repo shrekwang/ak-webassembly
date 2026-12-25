@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Device chat | Agentic Kit</title>
+  <link rel="stylesheet" href="./chat.css">
+  <script type="module" src="./chat.js"></script>
+</head>
+<body>
+  <header><strong>Agentic Kit</strong> / Browser SDK</header>
+  <main>
+    <section>
+      <p class="label">01 / Connection</p>
+      <h1>Device chat</h1>
+      <p>Use an activated device on a trusted browser. Keys stay in memory for this Session only.</p>
+      <form id="credentials" autocomplete="off">
+        <fieldset disabled>
+          <label>Device ID (devId)<input id="device" required spellcheck="false" autocapitalize="none"></label>
+          <label>Local key (localKey)<input id="local" type="password" required autocomplete="new-password"></label>
+          <label>Secret key (secKey)<input id="secret" type="password" required autocomplete="new-password"></label>
+          <label>Production region<select id="region"></select></label>
+          <button>Connect</button>
+        </fieldset>
+      </form>
+      <button hidden id="disconnect">Disconnect</button>
+      <button id="clear">Clear credentials</button>
+    </section>
+    <section id="chat">
+      <p class="label">02 / Conversation</p>
+      <p id="status" role="status">Loading browser support...</p>
+      <div id="log" role="log" aria-label="Conversation" tabindex="0"></div>
+      <div id="playback" data-state="idle">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M3 10v4m5-8v12m5-15v18m5-14v10m4-7v4"/>
+        </svg>
+        <div id="audioStatus">
+          <b role="status" id="audioState">Reply audio</b>
+          <small id="audioDetail">Waiting for a message.</small>
+        </div>
+        <button id="silence" hidden>Stop playback</button>
+      </div>
+      <form id="composer" autocomplete="off">
+        <input id="message" aria-label="Message" required placeholder="Write a message" disabled>
+        <button disabled>Send</button>
+      </form>
+      <div id="voice">
+        <button id="record" disabled aria-describedby="micInfo">Record</button>
+        <button id="discard" hidden>Discard</button>
+        <small id="micInfo">Up to 20 seconds. Only sent when you choose Send voice.</small>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

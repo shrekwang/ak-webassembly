@@ -1,0 +1,18 @@
+{
+  "name": "ak-webassembly",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": "./build/sdk/agentic-kit.js",
+  "files": ["build/sdk"],
+  "scripts": {
+    "setup": "sh fetch-sdk.sh && npm ci --prefix relay",
+    "configure": "emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE=\"$(command -v python3)\"",
+    "build:sdk": "npm run configure && cmake --build build --target sdk -j 4",
+    "build": "npm run configure && cmake --build build --target demo -j 4",
+    "dev": "node relay/server.mjs --dev build/demo",
+    "start": "node relay/server.mjs build/demo \"$CERT\" \"$KEY\" \"$ROOTS\" \"$RTC_ROUTES\"",
+    "test": "ctest --test-dir build --output-on-failure --no-tests=error",
+    "prepack": "cmake --build build --target sdk -j 4"
+  }
+}

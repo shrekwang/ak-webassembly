@@ -1,0 +1,47 @@
+:root { color: #183833; background: #f6f3e9; font: 17px/1.5 'Avenir Next', sans-serif; }
+* { box-sizing: border-box; }
+body { max-width: 70rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+header, .label, b { font: bold .8rem/1.5 Menlo, monospace; letter-spacing: .05em; }
+header { border-bottom: 2px solid; padding-bottom: 1rem; }
+strong { background: #163f37; color: #fff; padding: .4rem; }
+main { display: grid; grid-template-columns: minmax(16rem, 1fr) 2fr; gap: 4vw; margin-top: 2rem; }
+section { min-width: 0; }
+h1 { font: normal clamp(2.2rem, 4.5vw, 3.5rem)/1 Georgia, serif; letter-spacing: -.04em; margin: .4em 0; }
+.label { color: #95501b; text-transform: uppercase; margin: 0; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: .8rem; }
+input, select, button { border: 1px solid #8d9e96; border-radius: .3rem; font: inherit; padding: .7rem; width: 100%; min-width: 0; color: inherit; background: #fffefa; }
+input, select { margin-top: .25rem; font-weight: normal; }
+button { cursor: pointer; color: white; background: #12584b; border-color: transparent; font-weight: bold; }
+button:hover:not(:disabled) { background: #093d33; }
+:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid #c36919; outline-offset: 2px; }
+#clear { background: transparent; color: #12584b; text-decoration: underline; font-size: .9rem; }
+#chat { background: #fffefa; display: flex; flex-direction: column; padding: clamp(1rem, 3vw, 2rem); border-top: .3rem solid #c36919; }
+#status { margin: .5rem 0 1rem; font-weight: 600; }
+#status.error { color: #a02913; }
+#log { flex: 1 0 0; overflow-y: auto; min-height: 16rem; border-block: 1px solid #d9ded8; }
+#log p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 1rem 0; }
+b { display: block; color: #11634f; }
+#playback { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; padding: .7rem; background: #edf4eb; color: #12584b; }
+#audioStatus { flex: 1 1 12rem; line-height: 1.3; }
+#audioState { color: inherit; }
+#audioDetail { font-variant-numeric: tabular-nums; font-size: .8rem; }
+#silence { width: auto; padding: .5rem .7rem; font-size: .85rem; }
+#playback[data-state="playing"] { background: #12584b; color: white; }
+#playback[data-state="playing"] button { border-color: white; }
+#playback[data-state="error"] { background: #fff0df; color: #8b3615; }
+#composer { display: flex; gap: .6rem; padding-top: 1rem; }
+#composer input { margin: 0; }
+#composer button { width: auto; padding-inline: 1.25rem; }
+#voice { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: .8rem; }
+#voice small { flex: 1 1 12rem; font-size: .8rem; }
+#voice button { width: auto; font-size: .9rem; background: transparent; border-color: currentColor; color: #12584b; }
+#voice button:hover:not(:disabled) { background: #edf4eb; }
+#voice #record.recording { color: white; background: #a02913; }
+#record::before { content: ''; display: inline-block; width: .65em; height: .65em; background: currentColor; border-radius: 50%; margin-right: .45em; }
+#record.recording::before { border-radius: 0; }
+@media (max-width: 740px) {
+  main { grid-template-columns: 1fr; }
+  #chat { min-height: 60vh; }
+}

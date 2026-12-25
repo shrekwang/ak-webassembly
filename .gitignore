@@ -1,0 +1,10 @@
+/deps/
+/build/
+/.wrangler/
+/.venv/
+*.tgz
+__pycache__/
+.DS_Store
+.env
+*.key
+*.pem

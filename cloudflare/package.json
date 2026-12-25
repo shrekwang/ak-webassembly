@@ -1,0 +1,16 @@
+{
+  "name": "tuya-ai-chat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test.mjs",
+    "build": "node stage.mjs && cf build",
+    "build:pages": "npm run build && cp .cloudflare/output/v1/workers/default/bundle/worker.js .public/_worker.js",
+    "deploy": "npm run build && cf deploy --prebuilt"
+  },
+  "devDependencies": {
+    "cf": "1.4.0",
+    "miniflare": "5.20261217.1",
+    "wrangler": "4.177.0"
+  }
+}
